@@ -140,6 +140,7 @@ namespace QNetZ
 			packet.flags = new List<QPacket.PACKETFLAG>() { QPacket.PACKETFLAG.FLAG_RELIABLE | QPacket.PACKETFLAG.FLAG_NEED_ACK };
 			packet.payload = new byte[0];
 			packet.m_bySessionID = client.SessionID;
+			packet.m_uiSignature = client.IDsend;	// session IDs may match, keep calls to different clients apart in the reliable queue
 
 			var rmc = new RMCPacket();
 

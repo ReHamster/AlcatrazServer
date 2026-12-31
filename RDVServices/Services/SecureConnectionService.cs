@@ -21,6 +21,7 @@ namespace RDVServices.Services
 			// change address
 			var rdvConnectionUrl = new StationURL(vecMyURLs.Last().ToString());
 			rdvConnectionUrl.Address = Context.Client.Endpoint.Address.ToString();
+			rdvConnectionUrl["port"] = Context.Client.Endpoint.Port;	// NAT may change it
 			rdvConnectionUrl["type"] = 3;
 
 			var result = new RegisterResult()
@@ -53,6 +54,7 @@ namespace RDVServices.Services
 				// change address
 				var rdvConnectionUrl = new StationURL(vecMyURLs.Last().ToString());
 				rdvConnectionUrl.Address = Context.Client.Endpoint.Address.ToString();
+				rdvConnectionUrl["port"] = Context.Client.Endpoint.Port;	// NAT may change it
 				rdvConnectionUrl["type"] = 3;
 
 				var result = new RegisterResult()
