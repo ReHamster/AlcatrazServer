@@ -5,7 +5,7 @@
 
 This server mimics the behaviour of Quazal Rendez-Vous server and protocols used by Driver San Francisco.
 
-[Download](https://github.com/ReHamster/Alcatraz/releases)
+[Download](https://github.com/ReHamster/AlcatrazLoaderDSF/releases)
 
 [Hosting your custom server](https://github.com/ReHamster/Alcatraz/blob/master/HostingYourOwnAlcatraz.md)
 
