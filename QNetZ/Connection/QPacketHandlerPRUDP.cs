@@ -38,10 +38,12 @@ namespace QNetZ
 		private QPacket ProcessSYN(QPacket p, IPEndPoint from)
 		{
 			// create protocol client
-			var qclient = GetQClientByEndPoint(from);
+			// the game can open several connections from the same endpoint at once, only their ports differ
+			var qclient = Clients.Find(x => x.Endpoint.Equals(from) && p.m_oSourceVPort.Equals(x.SourceVPort));
 			if (qclient == null)
 			{
 				qclient = NewQClient(from);
+				qclient.SourceVPort = p.m_oSourceVPort;
 			}
 
 			QLog.WriteLine(2, $"[{SourceName}] Got SYN packet");

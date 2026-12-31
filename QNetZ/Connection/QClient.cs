@@ -28,6 +28,7 @@ namespace QNetZ
 		public uint sPID;				// server PID
 		public ushort sPort;			// server port
 		public IPEndPoint Endpoint;     // client endpoint
+		public QPacket.VPort SourceVPort;	// client port inside of the endpoint
 		public DateTime LastPacketTime;
 
 		public byte SessionID;

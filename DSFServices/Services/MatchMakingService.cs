@@ -165,16 +165,11 @@ namespace DSFServices.Services
 			var gathering = PartySessions.GatheringList.FirstOrDefault(x => x.Session.m_idMyself == idGathering);
 			var invitation = InvitationList.FirstOrDefault(x => x.GatheringId == idGathering && x.GuestId == plInfo.PID);
 
-			if(invitation == null)
-			{
-				QLog.WriteLine(1, $"Error : MatchMakingService.AcceptInvitation - no invitation found to gathering gid={idGathering} for PID={plInfo.PID}");
-				return Result(new { retVal = result });
-			}
-
 			if (gathering != null)
 			{
 				// send notification to invitation sender
-				var qsender = Context.Handler.GetQClientByClientPID(invitation.SentById);
+				// there is no invitation when player joins the party from Discord
+				var qsender = invitation != null ? Context.Handler.GetQClientByClientPID(invitation.SentById) : null;
 
 				if(qsender != null)
 				{
