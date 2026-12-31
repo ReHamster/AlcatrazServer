@@ -54,6 +54,12 @@ namespace DSFServices.Services
 
 					foreach (var writeStat in writeBoard.statisticList)
 					{
+						if (!Leaderboard.IsPossible(writeBoard.boardId, writeStat.value))
+						{
+							QLog.WriteLine(1, $"player {Context.Client.PlayerInfo.Name} sent impossible time {writeStat.value} for board {writeBoard.boardId}");
+							continue;
+						}
+
 						var existingVariantJSON = existingBoardValues.FirstOrDefault(x => x.PropertyId == writeStat.propertyId);
 
 						if(existingVariantJSON != null)

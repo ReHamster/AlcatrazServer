@@ -12,6 +12,24 @@ namespace DSFServices.Services
 
 	public static class Leaderboard
 	{
+		// Time to beat by board, 1/100 of a second. defaultBest from challengeprogression.lua of the game
+		private static readonly Dictionary<int, int> ChallengeTargets = new()
+		{
+			[27] = 18000, [29] = 12000, [31] = 26000, [33] = 21000, [35] = 19000, [36] = 21000, [38] = 15000, [40] = 24000,
+			[42] = 15000, [44] = 14000, [47] = 22000, [48] = 21000, [50] = 39000, [54] = 18000, [56] = 21000, [58] = 24000,
+			[60] = 21000, [61] = 18000, [64] = 18000, [66] = 30000, [68] = 30000, [69] = 18000, [71] = 33000, [72] = 6000,
+			[74] = 24000, [75] = 30000, [77] = 27000, [78] = 18000, [81] = 24000, [83] = 36000, [85] = 18000
+		};
+
+		// Cheats give a few seconds, broken profiles give days. Honest results are close to the target
+		public static bool IsPossible(int boardId, StatisticValueVariant result)
+		{
+			const int hour = 60 * 60 * 100;
+
+			return !ChallengeTargets.TryGetValue(boardId, out var target)
+				|| result.GetAsFloat() >= target * 0.2 && result.GetAsFloat() <= hour;
+		}
+
 		// All players who have a result in this column, best first
 		public static List<LeaderboardEntry> GetRanking(MainDbContext db, int boardId, int columnId)
 		{
