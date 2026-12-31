@@ -44,14 +44,14 @@ namespace DSFServices.Services
 		}
 
 		[RMCMethod(7)]
-		public RMCResult HasTwitterAuth()
+		public RMCResult HasFBAuth()
 		{
 			// this method is not implemented on original game server
 			return Error(0);
 		}
 
 		[RMCMethod(8)]
-		public RMCResult HasFBAuth()
+		public RMCResult HasTwitterAuth()
 		{
 			// this method is not implemented on original game server
 			return Error(0);
