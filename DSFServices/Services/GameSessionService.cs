@@ -274,6 +274,11 @@ namespace DSFServices.Services
 
 				uint sessionGameType = ses.Attributes[(uint)GameSessionAttributeType.GameType];
 
+				// games with changed Lua scripts play only with each other
+				var versionParam = m_parameters.FirstOrDefault(x => x.ID == (uint)GameSessionAttributeType.GameVersion);
+				if (ses.IsModified != GameSessionData.IsModifiedVersion(versionParam?.Value ?? 0))
+					continue;
+
 				// check game mode matches criteria
 				// and if there are free slots
 				if(sessionGameType >= gameTypeMinParam.Value && sessionGameType <= gameTypeMaxParam.Value &&

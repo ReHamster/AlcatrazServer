@@ -27,7 +27,7 @@ namespace DSFServices.DDL.Models
 		FreePublicSlots = 50,	// used internally by game
 		FreePrivateSlots = 51,  // used internally by game
 
-		UnknownAttribute102 = 102, // always 201313820
+		GameVersion = 102,		// always 201313820. Alcatraz loader sets the top bit if the game runs changed Lua scripts
 		UnknownAttribute103 = 103, // always 0
 		HostRVCID = 105,
 		UnknownAttribute106 = 106, // totally unknown, different values - qm=4 ffa=4 race=1 takedown=4 ffa=0 team=0 sr=0 tr=4

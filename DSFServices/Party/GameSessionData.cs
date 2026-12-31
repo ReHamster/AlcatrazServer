@@ -85,6 +85,10 @@ namespace DSFServices
 			Attributes[(uint)GameSessionAttributeType.FilledPrivateSlots] = (uint)Participants.Count;
 		}
 
+		// Game with changed Lua scripts, see GameSessionAttributeType.GameVersion
+		public static bool IsModifiedVersion(uint gameVersion) => gameVersion > int.MaxValue;
+		public bool IsModified => IsModifiedVersion(Attributes.GetValueOrDefault((uint)GameSessionAttributeType.GameVersion));
+
 		public int TotalParticipantCount { get => Participants.Count + PublicParticipants.Count; }
 		public uint[] AllParticipants { get => Participants.Concat(PublicParticipants).ToArray(); }
 	}

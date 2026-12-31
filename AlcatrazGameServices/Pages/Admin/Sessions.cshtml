@@ -36,7 +36,7 @@
             <tr>
                 <td>@session.Id</td>
                 <td>@((GameType)Attribute(session, GameSessionAttributeType.GameType))</td>
-                <td>@(privateSlots > 0 ? "Private" : "Public")</td>
+                <td>@(privateSlots > 0 ? "Private" : "Public")@(session.IsModified ? ", mods" : "")</td>
                 <td>@Name(session.HostPID)</td>
                 <td>@members.Length / @(privateSlots + Attribute(session, GameSessionAttributeType.PublicSlots))</td>
                 <td>@Names(members)</td>

@@ -33,6 +33,16 @@ namespace DSFServices.Services
 			{
 				foreach (var writeBoard in playerStats)
 				{
+					// Alcatraz loader sets the top bit if the game runs changed Lua scripts.
+					// Such game saves only XP (1), lifetime totals (100) and last ranks (101)
+					if (writeBoard.boardId < 0)
+					{
+						writeBoard.boardId &= int.MaxValue;
+
+						if (writeBoard.boardId is not (1 or 100 or 101))
+							continue;
+					}
+
 					var playerBoard = db.PlayerStatisticBoards
 						.FirstOrDefault(x => x.PlayerId == playerId && x.BoardId == writeBoard.boardId);
 
