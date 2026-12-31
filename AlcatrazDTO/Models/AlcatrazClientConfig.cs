@@ -26,6 +26,7 @@ namespace Alcatraz.DTO.Models
 
 		public bool BorderlessWindow { get; set; }
 		public bool DiscordRichPresence { get; set; }
+		public bool VoiceChat { get; set; }
 
 		public string UseProfile { get; set; }
 		public Dictionary<string,ProfileConfig> Profiles { get; set; }
