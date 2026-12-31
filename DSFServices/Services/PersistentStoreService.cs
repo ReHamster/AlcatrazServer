@@ -3,6 +3,7 @@ using QNetZ;
 using QNetZ.Attributes;
 using QNetZ.Interfaces;
 using System.IO;
+using System.Linq;
 
 namespace DSFServices.Services
 {
@@ -37,7 +38,8 @@ namespace DSFServices.Services
 
 			var path = Path.Combine(QConfiguration.Instance.ServerFilesPath, strTag);
 
-			if (File.Exists(path))
+			// name comes from the client, never let it reach other files
+			if (GameInfoService.FileList.Contains(strTag) && File.Exists(path))
 			{
 				reply.m_buffer = File.ReadAllBytes(path);
 				reply.retcode = 1;

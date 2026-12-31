@@ -15,7 +15,7 @@ namespace DSFServices.Services
 	class GameInfoService : RMCServiceBase
 	{
 		// files which server can renturn
-		private static string[] FileList = {
+		internal static readonly string[] FileList = {
 			"OnlineConfig.ini"
 		};
 
