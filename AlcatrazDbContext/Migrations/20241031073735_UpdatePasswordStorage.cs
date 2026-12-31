@@ -1,7 +1,7 @@
 ﻿using Alcatraz.DTO.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
-using System;
+using System.Linq;
 
 
 #nullable disable
@@ -20,9 +20,11 @@ namespace Alcatraz.Context.Migrations
 		/// <inheritdoc />
 		protected override void Up(MigrationBuilder migrationBuilder)
         {
-			foreach (var user in _dbContext.Users)
+			// read only the columns that exist at this point, the current model already has newer ones
+			foreach (var user in _dbContext.Users.Select(x => new { x.Id, x.Password }))
             {
-				user.Password = SecurePasswordHasher.Hash($"{user.Id}-{user.Password}");
+				var hash = SecurePasswordHasher.Hash($"{user.Id}-{user.Password}");	// base64
+				migrationBuilder.Sql($"UPDATE Users SET Password = '{hash}' WHERE Id = {user.Id}");
 			}
         }
 
