@@ -277,7 +277,9 @@ namespace DSFServices.Services
 		[RMCMethod(13)]
 		public RMCResult GetRelationships(int offset, int size)
 		{
-			const int MAX_FRIENDS = 100;	// friends screen of the game has no room for more
+			// friends screen of the game has no room for more than 100
+			// before Alcatraz loader 3 the game runs out of memory and crashes much earlier
+			var maxFriends = Context.Client.PlayerInfo.LoaderVersion >= 3 ? 100 : 15;
 
 			var onlinePlayerIds = NetworkPlayers.Players.Select(x => x.PID).ToHashSet();
 
@@ -302,7 +304,7 @@ namespace DSFServices.Services
 				// players that currently online go first
 				var relationsPage = relations.ToArray()
 					.OrderByDescending(x => onlinePlayerIds.Contains((x.User1Id == myUserPid) ? x.User2Id : x.User1Id))
-					.Take(MAX_FRIENDS);
+					.Take(maxFriends);
 
 				result.lstRelationshipsList = relationsPage.Select(x =>
 					{

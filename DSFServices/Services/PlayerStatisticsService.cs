@@ -156,9 +156,8 @@ namespace DSFServices.Services
 			var playerStats = new List<ScoreListRead>();
 
 			// friends list reads 3 values per player, game has room for 47 of them and crashes when there are more
-			// Alcatraz loader fixes that and tells its version in the online key
-			var hasFixedGame = Context.Client.PlayerInfo.OnlineKey?.StartsWith("AlcatrazLoader") == true;
-			var maxPlayers = hasFixedGame ? 100 : 15;
+			// Alcatraz loader 2 fixes that
+			var maxPlayers = Context.Client.PlayerInfo.LoaderVersion >= 2 ? 100 : 15;
 
 			using var db = DBHelper.GetDbContext();
 

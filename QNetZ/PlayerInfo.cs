@@ -31,6 +31,9 @@ namespace QNetZ
 		public string Name { get; set; }
 		public string OnlineKey;	// sent by client at login. Alcatraz loader puts its version there
 
+		// 0 when the game runs without Alcatraz loader or with an old one
+		public int LoaderVersion => OnlineKey?.StartsWith("AlcatrazLoader") == true && int.TryParse(OnlineKey["AlcatrazLoader".Length..], out var version) ? version : 0;
+
 		public StationURL Url
 		{
 			get
