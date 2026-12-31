@@ -6,6 +6,7 @@ using Alcatraz.GameServices.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using QNetZ;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
@@ -24,6 +25,8 @@ namespace Alcatraz.GameServices.Services
 		ResultModel ChangePassword(uint userId, string newPassword);
 		ResultModel<string> ResetPassword(uint userId);
 		ResultModel Delete(uint userId);
+		uint[] GetInactiveUsers();
+		int DeleteInactiveUsers();
 
 		IEnumerable<UserModel> GetAll();
 		UserModel GetById(uint id);
@@ -224,20 +227,50 @@ namespace Alcatraz.GameServices.Services
 					return new ResultModel("Cannot delete last user with Admin rights");
 			}
 
-			// delete player statistics entirely
-			foreach(var board in _dbContext.PlayerStatisticBoards.Where(x => x.PlayerId == userId))
-			{
-				uint boardId = board.Id;
-
-				_dbContext.Entry(board).State = EntityState.Deleted;
-				foreach (var boardValue in _dbContext.PlayerStatisticBoardValues.Where(x => x.PlayerBoardId == boardId))
-					_dbContext.Entry(boardValue).State = EntityState.Deleted;
-			}
-
-			_dbContext.Entry(user).State = EntityState.Deleted;
-			_dbContext.SaveChanges();
+			DeleteUsers(new[] { userId });
 
 			return new ResultModel();
+		}
+
+		/// <summary>
+		/// Accounts with no XP and almost no statistics that nobody used for 90 days
+		/// </summary>
+		public uint[] GetInactiveUsers()
+		{
+			const string emptyValue = "\"valueInt32\":0,\"valueInt64\":0,\"valueDouble\":0.0,";
+			var since = DateTime.Now.AddDays(-90);
+
+			var values = _dbContext.PlayerStatisticBoardValues.Where(x => !x.ValueJSON.Contains(emptyValue));
+
+			var active = values.Where(x => x.PlayerBoard.BoardId == 1 && x.PropertyId == 1)	// XP
+				.Select(x => x.PlayerBoard.PlayerId).ToHashSet();
+			active.UnionWith(values.GroupBy(x => x.PlayerBoard.PlayerId).Where(x => x.Count() >= 10).Select(x => x.Key));
+			active.UnionWith(_dbContext.PlayerStatisticBoards.Where(x => x.LastUpdate >= since).Select(x => x.PlayerId));
+			active.UnionWith(NetworkPlayers.Players.Select(x => x.PID));
+
+			return _dbContext.Users
+				.Where(x => !x.IsAdmin && x.CreatedTime < since && x.LastUpdateTime < since && x.LastPlayTime < since)
+				.Select(x => x.Id).AsEnumerable()
+				.Where(x => !active.Contains(x)).ToArray();
+		}
+
+		public int DeleteInactiveUsers()
+		{
+			var userIds = GetInactiveUsers();
+			DeleteUsers(userIds);
+			return userIds.Length;
+		}
+
+		private void DeleteUsers(uint[] userIds)
+		{
+			using var transaction = _dbContext.Database.BeginTransaction();
+
+			_dbContext.PlayerStatisticBoardValues.Where(x => userIds.Contains(x.PlayerBoard.PlayerId)).ExecuteDelete();
+			_dbContext.PlayerStatisticBoards.Where(x => userIds.Contains(x.PlayerId)).ExecuteDelete();
+			_dbContext.UserRelationships.Where(x => userIds.Contains(x.User1Id) || userIds.Contains(x.User2Id)).ExecuteDelete();
+			_dbContext.Users.Where(x => userIds.Contains(x.Id)).ExecuteDelete();
+
+			transaction.Commit();
 		}
 
 		public ResultModel ChangePassword(uint userId, string newPassword)

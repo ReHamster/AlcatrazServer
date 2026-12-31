@@ -78,6 +78,18 @@ namespace Alcatraz.GameServices.Pages.Admin
             return RedirectToPage(new { p = CurPage, search = SearchTerm });
 		}
 
+		public IActionResult OnPostFindInactive()
+		{
+			TempData["Inactive"] = _userService.GetInactiveUsers().Length;
+			return RedirectToPage();
+		}
+
+		public IActionResult OnPostDeleteInactive()
+		{
+			TempData["Deleted"] = _userService.DeleteInactiveUsers();
+			return RedirectToPage();
+		}
+
         public async Task<IActionResult> OnPostDelete(uint id)
         {
 			_userService.Delete(id);

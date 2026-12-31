@@ -43,8 +43,11 @@ namespace RDVServices
 
 		internal static void UpdateUserPlayTime(User user)
 		{
-			user.LastPlayTime = DateTime.Now;
-			GetDbContext().SaveChanges();
+			using (var context = GetDbContext())
+			{
+				context.Users.Where(x => x.Id == user.Id)
+					.ExecuteUpdate(x => x.SetProperty(u => u.LastPlayTime, DateTime.Now));
+			}
 		}
     }
 }
