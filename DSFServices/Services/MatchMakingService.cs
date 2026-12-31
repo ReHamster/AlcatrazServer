@@ -294,6 +294,10 @@ namespace DSFServices.Services
 		{
 			var plInfo = Context.Client.PlayerInfo;
 			var myUserPid = plInfo.PID;
+
+			// forget invitations to parties that are already closed, the game fails to join them
+			InvitationList.RemoveAll(x => !PartySessions.GatheringList.Any(y => y.Session.m_idMyself == x.GatheringId));
+
 			var list = InvitationList
 				.Where(x => x.GuestId == myUserPid)
 				.Select(x => new Invitation()
