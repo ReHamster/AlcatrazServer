@@ -1,8 +1,15 @@
-﻿@page "{p?}"
-@model Alcatraz.GameServices.Pages.StatisticsModel
+﻿@page
+@using DSFServices.DDL.Models
+@using Alcatraz.GameServices.Pages
+@model StatisticsModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     ViewBag.Title = "Statistics";
+
+    string Link(int column, int page) => Url.Page("Statistics", new { board = Model.Board, column, p = page, search = Model.SearchStats });
+
+    var firstPage = Math.Max(Model.CurPage - 2, 1);
+    var lastPage = Math.Min(Model.CurPage + 2, Model.NumPages);
 }
 
 <h4>Statistics</h4>
@@ -17,40 +24,101 @@
 </div>
 <br />
 <hr />
-<form class="row g-3" method="get" asp-page-handler="OnSearch">
+<form class="row g-3 mb-3" method="get">
+    <input type="hidden" name="column" value="@Model.Column" />
     <div class="col-md-4">
-        <input class="form-control" name="search" value="@Model.SearchStats" />
+        <select class="form-select" name="board" aria-label="Mode" onchange="this.form.submit()">
+            <optgroup label="Online">
+                @foreach (var (id, name) in StatisticsModel.OnlineModes)
+                {
+                    <option value="@id" selected="@(id == Model.Board)">@name</option>
+                }
+            </optgroup>
+            <optgroup label="Challenges">
+                @foreach (var (id, name) in StatisticsModel.Challenges)
+                {
+                    <option value="@id" selected="@(id == Model.Board)">@name</option>
+                }
+            </optgroup>
+        </select>
+    </div>
+    <div class="col-md-4">
+        <input class="form-control" type="search" name="search" value="@Model.SearchStats" placeholder="Nickname" aria-label="Nickname" />
     </div>
     <div class="col-md-4">
         <button type="submit" class="btn btn-primary">Search</button>
     </div>
 </form>
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th scope="col">Nickname</th>
-            <th scope="col">Level</th>
-            <th scope="col">XP</th>
-            <th scope="col">Overall wins</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach(var player in Model.PlayerStats)
-		{
-        <tr>
-            <th scope="row">@player.PlayerNickname</th>
-            <td>@player.MP_LEVEL</td>
-            <td>@player.XP</td>
-            <td>@player.OverallWins</td>
-        </tr>
-		}
-    </tbody>
-</table>
-<nav aria-label="Page navigation example">
-    <ul class="pagination">
-        @for (var i = Math.Max(Model.CurPage - 20, 0); i < Math.Min(Model.NumPages, Model.CurPage + 20); i++)
-        {
-            <li class="page-item"><a class="page-link" href="@Url.Page("Statistics", new { p = i + 1, search = Model.SearchStats })">@(i+1)</a></li>
-        }
-    </ul>
-</nav>
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th scope="col">#</th>
+                <th scope="col">Nickname</th>
+                @foreach (var column in Model.Columns)
+                {
+                    <th scope="col" class="text-end text-nowrap">
+                        @if (Model.IsActive(column))
+                        {
+                            @($"{StatisticsModel.GetTitle(column)} {(column.statRankingOrder == RankingOrder.Ascending ? "▲" : "▼")}")
+                        }
+                        else if (StatisticsModel.IsRanked(column))
+                        {
+                            <a href="@Link(column.statInBoardId, 1)">@StatisticsModel.GetTitle(column)</a>
+                        }
+                        else
+                        {
+                            @StatisticsModel.GetTitle(column)
+                        }
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var player in Model.Players)
+            {
+                <tr>
+                    <td>@player.Rank</td>
+                    <th scope="row">@player.PlayerNickname</th>
+                    @foreach (var value in player.Values)
+                    {
+                        <td class="text-end">@value</td>
+                    }
+                </tr>
+            }
+            @if (Model.Players.Length == 0)
+            {
+                <tr>
+                    <td colspan="@(Model.Columns.Length + 2)" class="text-center text-muted py-4">@(Model.SearchStats == "" ? "No results yet" : "Nobody found")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model.NumPages > 1)
+{
+    <nav aria-label="Pages">
+        <ul class="pagination justify-content-center">
+            @if (firstPage > 1)
+            {
+                <li class="page-item"><a class="page-link" href="@Link(Model.Column, 1)">1</a></li>
+            }
+            @if (firstPage > 2)
+            {
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            }
+            @for (var i = firstPage; i <= lastPage; i++)
+            {
+                <li class="page-item @(i == Model.CurPage ? "active" : "")"><a class="page-link" href="@Link(Model.Column, i)">@i</a></li>
+            }
+            @if (lastPage < Model.NumPages - 1)
+            {
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            }
+            @if (lastPage < Model.NumPages)
+            {
+                <li class="page-item"><a class="page-link" href="@Link(Model.Column, Model.NumPages)">@Model.NumPages</a></li>
+            }
+        </ul>
+    </nav>
+}
