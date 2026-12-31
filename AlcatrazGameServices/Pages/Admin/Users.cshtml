@@ -2,6 +2,7 @@
 @model Alcatraz.GameServices.Pages.Admin.UsersModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
+    string Date(DateTime time) => time == default ? "" : time.ToString("yyyy-MM-dd HH:mm");
 }
 
 <h4>ADMIN PANEL - Users</h4>
@@ -35,6 +36,8 @@
         <input class="form-control" name="search" value="@Model.SearchTerm" />
     </div>
     <div class="col-md-4">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="desc" value="@Model.Desc.ToString()" />
         <button type="submit" class="btn btn-primary">Search</button>
     </div>
 </form>
@@ -45,13 +48,13 @@
 <table class="table table-striped">
     <thead>
         <tr>
-            <th scope="col">Nickname</th>
-            <th scope="col">AccountName</th>
-            <th scope="col">ID</th>
-            <th scope="col">Admin</th>
-            <th scope="col">Created Time</th>
-            <th scope="col">Updated Time</th>
-            <th scope="col">Last Play Time</th>
+            @foreach (var column in Alcatraz.GameServices.Pages.Admin.UsersModel.Columns.Keys)
+            {
+                var current = column == Model.Sort;
+                <th scope="col">
+                    <a class="text-dark text-decoration-none" href="@Url.Page("Users", Model.Link(1, column, current && !Model.Desc))">@column @(current ? Model.Desc ? "▼" : "▲" : "")</a>
+                </th>
+            }
             <th scope="col">Actions</th>
         </tr>
     </thead>
@@ -59,22 +62,22 @@
         @foreach (var user in Model.UsersOnPage)
         {
             <tr>
-                <th scope="row">@user.Username</th>
+                <th scope="row">@user.PlayerNickName</th>
                 <td>@user.Username</td>
                 <td>@user.Id</td>
                 <td>@(user.IsAdmin ? "Yes" : "No")</td>
-                <td>@(user.IsAdmin ? "Yes" : "No") @(user.CreatedTime.ToShortDateString())</td>
-                <td>@(user.CreatedTime.ToShortTimeString()) @(user.LastUpdateTime.ToShortDateString())</td>
-                <td>@(user.LastUpdateTime.ToShortTimeString()) @(user.LastPlayTime.ToShortDateString())</td>
+                <td>@Date(user.CreatedTime)</td>
+                <td>@Date(user.LastUpdateTime)</td>
+                <td>@Date(user.LastPlayTime)</td>
                 
                 <td>
                     @if (user.Id != Model.CurrentUser.Id)
                     {
                         <form method="post">
-                            <button class="btn btn-primary" type="submit" asp-page-handler="ResetPassword" asp-route-id="@user.Id">
+                            <button class="btn btn-primary" type="submit" formaction="@Url.Page("Users", "ResetPassword", Model.Link(Model.CurPage, Model.Sort, Model.Desc, user.Id))">
                                 Reset Password
                             </button>
-                            <button class="btn btn-danger" type="submit" asp-page-handler="Delete" asp-route-id="@user.Id">
+                            <button class="btn btn-danger" type="submit" formaction="@Url.Page("Users", "Delete", Model.Link(Model.CurPage, Model.Sort, Model.Desc, user.Id))" data-name="@user.Username" onclick="return confirm('Delete ' + this.dataset.name + ' forever?')">
                                 Delete
                             </button>
                         </form>
@@ -88,7 +91,7 @@
     <ul class="pagination">
         @for (var i = Math.Max(Model.CurPage - 20, 0); i < Math.Min(Model.NumPages, Model.CurPage + 20); i++)
         {
-            <li class="page-item"><a class="page-link" href="@Url.Page("Users", new { p = i + 1, search = Model.SearchTerm })">@(i+1)</a></li>
+            <li class="page-item @(i + 1 == Model.CurPage ? "active" : "")"><a class="page-link" href="@Url.Page("Users", Model.Link(i + 1, Model.Sort, Model.Desc))">@(i+1)</a></li>
         }
     </ul>
 </nav>

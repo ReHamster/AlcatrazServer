@@ -1,0 +1,70 @@
+﻿@page
+@using DSFServices
+@using DSFServices.DDL.Models
+@{
+    ViewBag.Title = "Sessions";
+
+    // copies, the game server changes these lists at any moment
+    var players = QNetZ.NetworkPlayers.Players.ToArray();
+    var sessions = GameSessions.SessionList.ToArray();
+    var parties = PartySessions.GatheringList.ToArray();
+
+    string Name(uint pid) => players.FirstOrDefault(x => x.PID == pid)?.Name ?? $"offline, ID {pid}";
+    string Names(IEnumerable<uint> pids) => string.Join(", ", pids.Select(Name));
+    uint Attribute(GameSessionData session, GameSessionAttributeType type) => session.Attributes.GetValueOrDefault((uint)type);
+}
+
+<h4>ADMIN PANEL - Sessions</h4>
+
+<h5 class="mt-4">Matches: @sessions.Length</h5>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Mode</th>
+            <th scope="col">Access</th>
+            <th scope="col">Host</th>
+            <th scope="col">Slots</th>
+            <th scope="col">Players</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var session in sessions)
+        {
+            var privateSlots = Attribute(session, GameSessionAttributeType.PrivateSlots);
+            var members = session.AllParticipants;
+            <tr>
+                <td>@session.Id</td>
+                <td>@((GameType)Attribute(session, GameSessionAttributeType.GameType))</td>
+                <td>@(privateSlots > 0 ? "Private" : "Public")</td>
+                <td>@Name(session.HostPID)</td>
+                <td>@members.Length / @(privateSlots + Attribute(session, GameSessionAttributeType.PublicSlots))</td>
+                <td>@Names(members)</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h5 class="mt-4">Lobbies: @parties.Length</h5>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Host</th>
+            <th scope="col">Players</th>
+            <th scope="col">Match</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var party in parties)
+        {
+            var members = party.Participants.ToArray();
+            <tr>
+                <td>@party.Session.m_idMyself</td>
+                <td>@Name(party.Session.m_pidHost)</td>
+                <td>@Names(members)</td>
+                <td>@sessions.FirstOrDefault(x => x.AllParticipants.Intersect(members).Any())?.Id</td>
+            </tr>
+        }
+    </tbody>
+</table>

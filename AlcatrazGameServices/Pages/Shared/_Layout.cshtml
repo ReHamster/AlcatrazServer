@@ -38,6 +38,7 @@
             @if(User.IsInRole("admin"))
             {
                 <li><a href="@Url.Page("/Admin/Users")" class="nav-link px-2 link-dark @(ActiveLink == "/Admin/Users" ? "active" : "")">USERS</a></li>
+                <li><a href="@Url.Page("/Admin/Sessions")" class="nav-link px-2 link-dark @(ActiveLink == "/Admin/Sessions" ? "active" : "")">SESSIONS</a></li>
             }
         </ul>
         <div class="col-md-3 text-end">
