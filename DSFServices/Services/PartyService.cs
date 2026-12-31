@@ -16,6 +16,19 @@ namespace DSFServices.Services
 	[RMCService(RMCProtocolId.PartyService)]
 	class PartyService : RMCServiceBase
 	{
+		// The game copies this text to a buffer of 255 characters and closes if it is longer, which happens to players
+		// with VPN or virtual machine adapters. Leave out the last local addresses, the public one is always needed.
+		internal static string GetHostURLsParam(string hostURLs)
+		{
+			var urls = hostURLs.Split('|', System.StringSplitOptions.RemoveEmptyEntries).ToList();
+			string result;
+
+			while ((result = "NetZHost:" + string.Concat(urls.Select(x => x + "|"))).Length > 254)
+				urls.RemoveAt(System.Math.Max(0, urls.FindLastIndex(x => !new StationURL(x).IsPublic)));
+
+			return result;
+		}
+
 		[RMCMethod(1)]
 		public RMCResult SendGameIdToParty(uint id, uint toJoinId, byte gameType, string msgRequest)
 		{
@@ -34,7 +47,7 @@ namespace DSFServices.Services
 							m_pidSource = Context.Client.PlayerInfo.PID,
 							m_uiParam1 = toJoinId,
 							m_uiParam2 = gameType,
-							m_strParam = $"NetZHost:{msgRequest}",
+							m_strParam = GetHostURLsParam(msgRequest),
 							m_uiParam3 = 0
 						};
 
@@ -69,7 +82,7 @@ namespace DSFServices.Services
 					m_pidSource = Context.Client.PlayerInfo.PID,
 					m_uiParam1 = toJoinId,
 					m_uiParam2 = gameType,
-					m_strParam = $"NetZHost:{msgRequest}",
+					m_strParam = GetHostURLsParam(msgRequest),
 					m_uiParam3 = 0
 				};
 

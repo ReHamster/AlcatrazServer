@@ -1,6 +1,7 @@
 ﻿using DSFServices.DDL.Models;
 using QNetZ;
 using QNetZ.Attributes;
+using QNetZ.Connection;
 using QNetZ.DDL;
 using QNetZ.Interfaces;
 using System.Collections.Generic;
@@ -238,6 +239,12 @@ namespace DSFServices.Services
 						m_typeID = session.TypeID
 					}
 				};
+			}
+			else
+			{
+				// the game crashes on a session without attributes, but handles an error
+				QLog.WriteLine(1, $"Error : GameSessionService.GetSession - no session with id={gameSessionKey.m_sessionID}");
+				return Error((int)ErrorCode.RendezVous_SessionVoid);
 			}
 
 			return Result(searchResult);
