@@ -29,6 +29,7 @@ namespace QNetZ
 		public uint StationID;
 		public string AccountId;
 		public string Name { get; set; }
+		public string OnlineKey;	// sent by client at login. Alcatraz loader puts its version there
 
 		public StationURL Url
 		{

@@ -277,7 +277,9 @@ namespace DSFServices.Services
 		[RMCMethod(13)]
 		public RMCResult GetRelationships(int offset, int size)
 		{
-			var onlinePlayerIds = NetworkPlayers.Players.Select(x => x.PID);
+			const int MAX_FRIENDS = 100;	// friends screen of the game has no room for more
+
+			var onlinePlayerIds = NetworkPlayers.Players.Select(x => x.PID).ToHashSet();
 
 			var result = new RelationshipsResult();
 
@@ -296,39 +298,11 @@ namespace DSFServices.Services
 				// do not show sent pending relationships
 				relations = relations.Where(x => !(x.ByRelationShip == 3 && x.User1Id == myUserPid));
 
-				//var relationsPage = relations.OrderBy(x => x.Id).Skip(offset).Take(size).ToList();   // DO NOT apply pagination, it doesn't even work
-
-				// prefer players that currently online
-				// TODO: make a preference in Web UI
-				if (result.uiTotalCount > 16)
-				{
-					relations = relations.Where(x => onlinePlayerIds.Contains((x.User1Id == myUserPid) ? x.User2Id : x.User1Id));
-					if(relations.Count() == 0)
-					{
-						result.lstRelationshipsList = new List<RelationshipData>()
-						{
-							new RelationshipData()
-							{
-								m_pid = 1,
-								m_strName = $"{result.uiTotalCount} friends",
-								m_byRelationship = 1,
-								m_byStatus = 0,
-								m_uiDetails = 0
-							},
-							new RelationshipData()
-							{
-								m_pid = 0,
-								m_strName = "Everyone is",
-								m_byRelationship = 1,
-								m_byStatus = 0,
-								m_uiDetails = 0
-							}
-						};
-						return Result(result);
-					}
-				}
-
-				var relationsPage = relations.ToArray();
+				// DO NOT apply pagination, it doesn't even work
+				// players that currently online go first
+				var relationsPage = relations.ToArray()
+					.OrderByDescending(x => onlinePlayerIds.Contains((x.User1Id == myUserPid) ? x.User2Id : x.User1Id))
+					.Take(MAX_FRIENDS);
 
 				result.lstRelationshipsList = relationsPage.Select(x =>
 					{

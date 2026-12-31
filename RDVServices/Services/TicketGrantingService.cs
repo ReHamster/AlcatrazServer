@@ -188,6 +188,7 @@ namespace RDVServices.Services
 					playerInfo.PID = user.Id;
 					playerInfo.AccountId = userName;
 					playerInfo.Name = oExtraData.data.username;
+					playerInfo.OnlineKey = oExtraData.data.onlineKey;
 
 					DBHelper.UpdateUserPlayTime(user);
 

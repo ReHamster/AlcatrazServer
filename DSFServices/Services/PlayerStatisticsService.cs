@@ -155,16 +155,16 @@ namespace DSFServices.Services
 		{
 			var playerStats = new List<ScoreListRead>();
 
-			int i = 0;
-			const int MAX_STAT_PLAYERS_OR_FRIENDS_LIST_WILL_CRASH = 16;
+			// friends list reads 3 values per player, game has room for 47 of them and crashes when there are more
+			// Alcatraz loader fixes that and tells its version in the online key
+			var hasFixedGame = Context.Client.PlayerInfo.OnlineKey?.StartsWith("AlcatrazLoader") == true;
+			var maxPlayers = hasFixedGame ? 100 : 15;
 
-			foreach (var playerId in playerIds)
+			using var db = DBHelper.GetDbContext();
+
+			foreach (var playerId in playerIds.Take(maxPlayers))
 			{
-				// Until we fix the game executable this remains here
-				if (++i > MAX_STAT_PLAYERS_OR_FRIENDS_LIST_WILL_CRASH)
-					break;
-
-				var player = DBHelper.GetUserByPID(playerId);
+				var player = db.Users.Find(playerId);
 
 				if (player == null)
 					continue;
@@ -176,41 +176,38 @@ namespace DSFServices.Services
 				};
 				playerStats.Add(scoreListRead);
 
-				using (var db = DBHelper.GetDbContext())
+				foreach (var statReqData in data)
 				{
-					foreach (var statReqData in data)
+					var playerBoard = db.PlayerStatisticBoards
+						.Include(x => x.Values)
+						.FirstOrDefault(x => x.PlayerId == playerId && x.BoardId == statReqData.boardId);
+
+					// create empty one
+					if (playerBoard == null)
 					{
-						var playerBoard = db.PlayerStatisticBoards
-							.Include(x => x.Values)
-							.FirstOrDefault(x => x.PlayerId == playerId && x.BoardId == statReqData.boardId);
-
-						// create empty one
-						if (playerBoard == null)
-						{
-							playerBoard = SeedStatistics.GeneratePlayerBoard(statReqData.boardId, playerId);
-							db.Add(playerBoard);
-							db.SaveChanges();
-						}
-
-						var readBoardValue = new StatisticReadValueByBoard()
-						{
-							boardId = playerBoard.BoardId,
-							lastUpdate = playerBoard.LastUpdate,
-							rank = playerBoard.Rank,
-							score = playerBoard.Score,
-						};
-
-						readBoardValue.scores = playerBoard.Values.Where(x => statReqData.propertyIds.Contains(x.PropertyId)).Select(x => new StatisticReadValue()
-						{
-							propertyId = (byte)x.PropertyId,
-							value = JsonConvert.DeserializeObject<StatisticValueVariant>(x.ValueJSON),
-							rankingCriterionIndex = (byte)x.RankingCriterionIndex,
-							scoreLostForNextSlice = JsonConvert.DeserializeObject<StatisticValueVariant>(x.ScoreLostForNextSliceJSON),
-							sliceScore = JsonConvert.DeserializeObject<StatisticValueVariant>(x.SliceScoreJSON)
-						}).ToArray();
-
-						scoreListRead.scoresByBoard.Add(readBoardValue);
+						playerBoard = SeedStatistics.GeneratePlayerBoard(statReqData.boardId, playerId);
+						db.Add(playerBoard);
+						db.SaveChanges();
 					}
+
+					var readBoardValue = new StatisticReadValueByBoard()
+					{
+						boardId = playerBoard.BoardId,
+						lastUpdate = playerBoard.LastUpdate,
+						rank = playerBoard.Rank,
+						score = playerBoard.Score,
+					};
+
+					readBoardValue.scores = playerBoard.Values.Where(x => statReqData.propertyIds.Contains(x.PropertyId)).Select(x => new StatisticReadValue()
+					{
+						propertyId = (byte)x.PropertyId,
+						value = JsonConvert.DeserializeObject<StatisticValueVariant>(x.ValueJSON),
+						rankingCriterionIndex = (byte)x.RankingCriterionIndex,
+						scoreLostForNextSlice = JsonConvert.DeserializeObject<StatisticValueVariant>(x.ScoreLostForNextSliceJSON),
+						sliceScore = JsonConvert.DeserializeObject<StatisticValueVariant>(x.SliceScoreJSON)
+					}).ToArray();
+
+					scoreListRead.scoresByBoard.Add(readBoardValue);
 				}
 			}
 
