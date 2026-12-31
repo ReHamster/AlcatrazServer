@@ -11,56 +11,45 @@ namespace DSFServices
 	{
 		public static readonly List<GameSessionData> SessionList = new List<GameSessionData>();
 
-		// NOTE: returns true when session is no longer valid
-		public static bool RemovePlayerFromSession(GameSessionData session, uint principalId)
+		// removes player from this session only, deletes the session when it becomes empty
+		public static void RemovePlayerFromSession(GameSessionData session, uint principalId)
 		{
-			session.PublicParticipants.Remove(principalId);
-			session.Participants.Remove(principalId);
+			if (!session.PublicParticipants.Remove(principalId) & !session.Participants.Remove(principalId))
+				return;
 
-			session.Attributes[(uint)GameSessionAttributeType.FilledPublicSlots] = (uint)session.PublicParticipants.Count;
-			session.Attributes[(uint)GameSessionAttributeType.FilledPrivateSlots] = (uint)session.Participants.Count;
+			session.UpdateFilledSlots();
 
-			return (session.TotalParticipantCount == 0);
+			// port matters: players behind the same router have the same address
+			var player = NetworkPlayers.GetPlayerInfoByPID(principalId);
+			if (player != null)
+				session.HostURLs.RemoveAll(x => x.Compare(player.Url, ["port"]));
+
+			if (session.TotalParticipantCount == 0)
+			{
+				QLog.WriteLine(1, $"Auto-deleted session {session.Id}");
+				SessionList.Remove(session);
+			}
 		}
 
+		// removes player from all sessions (except new one) and adds him to new one
 		public static void UpdateSessionParticipation(PlayerInfo playerInfo, GameSessionKey newSessionKey, bool privateSlot)
 		{
-			// delete player from old sessions
-			var participatingSessions = SessionList.Where(x =>
-				x.Participants.Contains(playerInfo.PID) &&
-				x.PublicParticipants.Contains(playerInfo.PID) &&
-				newSessionKey != null ? !x.IsMatchingKey(newSessionKey) : true
-			);
+			var newSession = newSessionKey != null ? SessionList.FirstOrDefault(x => x.IsMatchingKey(newSessionKey)) : null;
 
-			foreach (var session in participatingSessions)
-			{
-				session.HostURLs.RemoveAll(x => x.Compare(playerInfo.Url));
+			foreach (var session in SessionList.Where(x => x != newSession).ToArray())
 				RemovePlayerFromSession(session, playerInfo.PID);
-			}
 
-			if(newSessionKey != null)
+			if (newSession != null)
 			{
-				var newSession = SessionList.FirstOrDefault(x => x.IsMatchingKey(newSessionKey));
-				if (newSession != null)
-				{
-					if (privateSlot)
-						newSession.Participants.Add(playerInfo.PID);
-					else
-						newSession.PublicParticipants.Add(playerInfo.PID);
-
-					newSession.Attributes[(uint)GameSessionAttributeType.FilledPublicSlots] = (uint)newSession.PublicParticipants.Count;
-					newSession.Attributes[(uint)GameSessionAttributeType.FilledPrivateSlots] = (uint)newSession.Participants.Count;
-				}
+				// the slot type can change
+				newSession.Participants.Remove(playerInfo.PID);
+				newSession.PublicParticipants.Remove(playerInfo.PID);
+				(privateSlot ? newSession.Participants : newSession.PublicParticipants).Add(playerInfo.PID);
+				newSession.UpdateFilledSlots();
 			}
 
-			// delete all outdated empty sessions
-			SessionList.RemoveAll(gathering => {
-				if (gathering.TotalParticipantCount > 0)
-					return false;
-
-				QLog.WriteLine(1, $"UpdateSessionParticipation: Auto-deleted session {gathering.Id}");
-				return true;
-			});
+			// a session is empty until its host joins, delete those he never joined
+			SessionList.RemoveAll(x => x.TotalParticipantCount == 0 && x.HostPID == playerInfo.PID);
 
 			playerInfo.GameData().CurrentSession = newSessionKey;
 		}
@@ -89,6 +78,12 @@ namespace DSFServices
 		public List<StationURL> HostURLs { get; set; }
 		public HashSet<uint> Participants { get; set; }			// ID, Private
 		public HashSet<uint> PublicParticipants { get; set; }   // ID, Public
+
+		public void UpdateFilledSlots()
+		{
+			Attributes[(uint)GameSessionAttributeType.FilledPublicSlots] = (uint)PublicParticipants.Count;
+			Attributes[(uint)GameSessionAttributeType.FilledPrivateSlots] = (uint)Participants.Count;
+		}
 
 		public int TotalParticipantCount { get => Participants.Count + PublicParticipants.Count; }
 		public uint[] AllParticipants { get => Participants.Concat(PublicParticipants).ToArray(); }

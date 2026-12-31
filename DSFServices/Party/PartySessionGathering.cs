@@ -22,7 +22,7 @@ namespace DSFServices
 			var oldGatherings = GatheringList.Where(x => x.Participants.Contains(playerInfo.PID) && x.Session.m_idMyself != newGatheringId).ToArray();			
 			foreach (var gathering in oldGatherings)
 			{
-				gathering.Urls.RemoveAll(x => x.Compare(playerInfo.Url));
+				gathering.Urls.RemoveAll(x => x.Compare(playerInfo.Url, ["port"]));
 				gathering.Participants.Remove(playerInfo.PID);
 			}
 
@@ -31,9 +31,10 @@ namespace DSFServices
 			if(newGathering != null && !newGathering.Participants.Contains(playerInfo.PID))
 				newGathering.Participants.Add(playerInfo.PID);
 
-			// delete all outdated empty gatherings
+			// delete gatherings that became empty and those the owner never joined
+			// others can be empty because their owner is about to join
 			GatheringList.RemoveAll(gathering => {
-				if (gathering.Participants.Count > 0)
+				if (gathering.Participants.Count > 0 || !oldGatherings.Contains(gathering) && gathering.Session.m_pidOwner != playerInfo.PID)
 					return false;
 
 				QLog.WriteLine(1, $"Auto-deleted gathering {gathering.Session.m_idMyself}");

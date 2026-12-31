@@ -208,7 +208,7 @@ namespace DSFServices.Services
 					}
 				}
 
-				GameSessions.UpdateSessionParticipation(playerInfo, null, false);
+				GameSessions.RemovePlayerFromSession(session, myPlayerId);
 			}
 			else
 			{
@@ -306,8 +306,6 @@ namespace DSFServices.Services
 			{
 				foreach (var pid in publicParticipantIDs)
 				{
-					session.PublicParticipants.Add(pid);
-
 					var player = NetworkPlayers.GetPlayerInfoByPID(pid);
 					if (player != null)
 					{
@@ -317,17 +315,12 @@ namespace DSFServices.Services
 
 				foreach (var pid in privateParticipantIDs)
 				{
-					session.Participants.Add(pid);
-
 					var player = NetworkPlayers.GetPlayerInfoByPID(pid);
 					if (player != null)
 					{
 						GameSessions.UpdateSessionParticipation(player, gameSessionKey, true);
 					}
 				}
-
-				session.Attributes[(uint)GameSessionAttributeType.FilledPublicSlots] = (uint)session.PublicParticipants.Count;
-				session.Attributes[(uint)GameSessionAttributeType.FilledPrivateSlots] = (uint)session.Participants.Count;
 			}
 			else
 			{
@@ -358,35 +351,7 @@ namespace DSFServices.Services
 				//}
 
 				foreach (var pid in participantIDs)
-				{
-					var player = NetworkPlayers.GetPlayerInfoByPID(pid);
-					if (player != null)
-					{
-						GameSessions.UpdateSessionParticipation(player, null, false);
-					}
-					else if (GameSessions.RemovePlayerFromSession(session, pid))
-					{
-						QLog.WriteLine(1, $"RemoveParticipants - Auto-deleted session {session.Id}");
-						GameSessions.SessionList.Remove(session);
-					}
-				}
-
-				foreach (var pid in participantIDs)
-				{
-					var player = NetworkPlayers.GetPlayerInfoByPID(pid);
-					if (player != null)
-					{
-						GameSessions.UpdateSessionParticipation(player, null, false);
-					}
-					else if (GameSessions.RemovePlayerFromSession(session, pid))
-					{
-						QLog.WriteLine(1, $"RemoveParticipants - Auto-deleted session {session.Id}");
-						GameSessions.SessionList.Remove(session);
-					}
-				}
-
-				session.Attributes[(uint)GameSessionAttributeType.FilledPublicSlots] = (uint)session.PublicParticipants.Count;
-				session.Attributes[(uint)GameSessionAttributeType.FilledPrivateSlots] = (uint)session.Participants.Count;
+					GameSessions.RemovePlayerFromSession(session, pid);
 			}
 			else
 			{
