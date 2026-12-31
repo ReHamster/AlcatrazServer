@@ -40,40 +40,26 @@ namespace DSFServices.Services
 
 				if (foundUser != null)
 				{
-					var existringRequest = db.UserRelationships
-						.FirstOrDefault(x => x.User1Id == myUserPid && x.User2Id == foundUser.Id ||
-											 x.User1Id == foundUser.Id && x.User2Id == myUserPid);
+					var existingRequest = Friendship.Find(db, myUserPid, foundUser.Id);
 
-					if(existringRequest != null)
-					{
+					// both players want to be friends
+					if (existingRequest?.ByRelationShip == Friendship.Request && existingRequest.User2Id == myUserPid)
+						return Result(new { retVal = Friendship.Accept(db, myUserPid, foundUser.Id) });
+
+					if (existingRequest != null)
 						return Result(new { retVal = false });
-					}
 
-					// add new relationship with ID 3
 					db.UserRelationships.Add(new UserRelationship { 
 						Details = uiDetails,
 						User1Id = myUserPid,
 						User2Id = foundUser.Id,
-						ByRelationShip = 3
+						ByRelationShip = Friendship.Request
 					});
 					db.SaveChanges();
 					
 					result = true;
 
-					// send notification
-					var notification = new NotificationEvent(NotificationEventsType.FriendEvent, 0)
-					{
-						m_pidSource = myUserPid,
-						m_uiParam1 = myUserPid,       // i'm just guessing
-						m_uiParam2 = 2,
-						m_strParam = strMessage
-					};
-
-					// send to proper client
-					var qClient = Context.Handler.GetQClientByClientPID(foundUser.Id);
-
-					if(qClient != null)
-						NotificationQueue.SendNotification(Context.Handler, qClient, notification);
+					Friendship.Notify(foundUser.Id, myUserPid, 2, strMessage);
 				}
 			}
 
@@ -95,84 +81,18 @@ namespace DSFServices.Services
 		[RMCMethod(5)]
 		public RMCResult AcceptFriendship(uint uiPlayer)
 		{
-			bool result = false;
-			var plInfo = Context.Client.PlayerInfo;
-			var myUserPid = plInfo.PID;
-
 			using (var db = DBHelper.GetDbContext())
 			{
-				var foundUser = db.Users
-					.AsNoTracking()
-					.FirstOrDefault(x => x.Id == uiPlayer);
-
-				if (foundUser != null)
-				{
-					var existringRequest = db.UserRelationships
-						.FirstOrDefault(x => x.User1Id == myUserPid && x.User2Id == foundUser.Id ||
-											 x.User1Id == foundUser.Id && x.User2Id == myUserPid);
-
-					if (existringRequest != null)
-					{
-						existringRequest.ByRelationShip = 1;
-						db.SaveChanges();
-					}
-					else
-					{
-						return Result(new { retVal = false });
-					}
-
-					result = true;
-
-					// send notification
-
-					var notification = new NotificationEvent(NotificationEventsType.FriendEvent, 0)
-					{
-						m_pidSource = myUserPid,
-						m_uiParam1 = foundUser.Id,		// i'm just guessing
-						m_uiParam2 = 1
-					};
-
-					// should be that sent to friend too?
-					NotificationQueue.SendNotification(Context.Handler, Context.Client, notification);
-				}
+				return Result(new { retVal = Friendship.Accept(db, Context.Client.PlayerInfo.PID, uiPlayer) });
 			}
-
-			return Result(new { retVal = result });
 		}
 
 		[RMCMethod(6)]
 		public RMCResult DeclineFriendship(uint uiPlayer)
 		{
-			var plInfo = Context.Client.PlayerInfo;
-			var myUserPid = plInfo.PID;
-
-			// remove relationship from database
 			using (var db = DBHelper.GetDbContext())
 			{
-				var existringRequest = db.UserRelationships
-					.FirstOrDefault(x => x.User1Id == myUserPid && x.User2Id == uiPlayer ||
-										 x.User1Id == uiPlayer && x.User2Id == myUserPid);
-				if(existringRequest != null)
-				{
-					db.UserRelationships.Remove(existringRequest);
-					db.SaveChanges();
-				}
-			}
-
-			// send notification
-			var notification = new NotificationEvent(NotificationEventsType.FriendEvent, 0)
-			{
-				m_pidSource = myUserPid,
-				m_uiParam1 = myUserPid,       // i'm just guessing
-				m_uiParam2 = 3
-			};
-
-			// send to proper client
-			var qClient = Context.Handler.GetQClientByClientPID(uiPlayer);
-
-			if (qClient != null)
-			{
-				NotificationQueue.SendNotification(Context.Handler, qClient, notification);
+				Friendship.Decline(db, Context.Client.PlayerInfo.PID, uiPlayer);
 			}
 
 			return Result(new { retVal = true });
@@ -193,26 +113,17 @@ namespace DSFServices.Services
 		[RMCMethod(9)]
 		public RMCResult ClearRelationship(uint uiPlayer)
 		{
-			bool result = false;
-			var plInfo = Context.Client.PlayerInfo;
-			var myUserPid = plInfo.PID;
+			var myUserPid = Context.Client.PlayerInfo.PID;
 
 			using (var db = DBHelper.GetDbContext())
 			{
-				var existringRequest = db.UserRelationships
-					.FirstOrDefault(x => x.User1Id == myUserPid && x.User2Id == uiPlayer ||
-										 x.User1Id == uiPlayer && x.User2Id == myUserPid);
+				var relationship = Friendship.Find(db, myUserPid, uiPlayer);
 
-				if(existringRequest != null)
-				{
-					db.UserRelationships.Remove(existringRequest);
-					db.SaveChanges();
+				if (relationship != null)
+					Friendship.Remove(db, relationship, myUserPid, uiPlayer);
 
-					result = true;
-				}
+				return Result(new { retVal = relationship != null });
 			}
-
-			return Result(new { retVal = result });
 		}
 
 		[RMCMethod(10)]
@@ -301,9 +212,10 @@ namespace DSFServices.Services
 				relations = relations.Where(x => !(x.ByRelationShip == 3 && x.User1Id == myUserPid));
 
 				// DO NOT apply pagination, it doesn't even work
-				// players that currently online go first
+				// friend requests go first, then players that currently online
 				var relationsPage = relations.ToArray()
-					.OrderByDescending(x => onlinePlayerIds.Contains((x.User1Id == myUserPid) ? x.User2Id : x.User1Id))
+					.OrderByDescending(x => x.ByRelationShip == Friendship.Request)
+					.ThenByDescending(x => onlinePlayerIds.Contains((x.User1Id == myUserPid) ? x.User2Id : x.User1Id))
 					.Take(maxFriends);
 
 				result.lstRelationshipsList = relationsPage.Select(x =>

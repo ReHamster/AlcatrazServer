@@ -3,6 +3,7 @@
 @model Alcatraz.GameServices.Pages.Account.ManageModel
 @{
     ViewBag.Title = "Manage Account";
+    var friendRequests = Model.GetFriendRequests();
 }
 
 <div class="row">
@@ -33,4 +34,18 @@
             <a class="btn btn-secondary" href="@Url.Action("GetAlcatrazConfig", "Users")">Download Configuration</a>
         </div>
     </div>
+    @if (friendRequests.Length > 0)
+    {
+        <div class="col-md-4">
+            <h3>Friend Requests</h3>
+            @foreach (var user in friendRequests)
+            {
+                <form method="post" class="d-flex align-items-center mb-2">
+                    <b class="me-auto text-break">@user.PlayerNickName</b>
+                    <button class="btn btn-primary btn-sm mx-2" type="submit" asp-page-handler="AcceptFriend" asp-route-id="@user.Id">Accept</button>
+                    <button class="btn btn-outline-secondary btn-sm" type="submit" asp-page-handler="DeclineFriend" asp-route-id="@user.Id">Decline</button>
+                </form>
+            }
+        </div>
+    }
 </div>

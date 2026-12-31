@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using DSFServices;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using QNetZ;
 using System;
@@ -25,6 +26,7 @@ namespace Alcatraz.GameServices.Services
 		protected override void Update()
 		{
 			NetworkPlayers.DropPlayers();
+			NotificationQueue.Update(packetHandler);
 		}
 	}
 }

@@ -1,8 +1,10 @@
 ﻿@using Alcatraz.GameServices.Pages
 @inject Microsoft.AspNetCore.Http.IHttpContextAccessor Accessor
+@inject Alcatraz.Context.MainDbContext Db
 @{
     string ActiveLink = Accessor.HttpContext.Request.Path.Value;
     bool IsLoggedIn = Accessor.HttpContext.User.Identity.IsAuthenticated;
+    int friendRequests = uint.TryParse(User.FindFirst("uid")?.Value, out var uid) ? DSFServices.Friendship.GetRequests(Db, uid).Count() : 0;
 }
 
 <!DOCTYPE html>
@@ -26,7 +28,13 @@
             <li><a href="@Url.Page("/Index")" class="nav-link px-2 link-secondary @(ActiveLink == "/" ? "active" : "")">Home</a></li>
             <li><a href="@Url.Page("/Statistics")" class="nav-link px-2 link-dark @(ActiveLink == "/Statistics" ? "active" : "")">Statistics</a></li>
             <li><a href="@Url.Page("/PortUsage")" class="nav-link px-2 link-dark @(ActiveLink == "/PortUsage" ? "active" : "")">UDP ports</a></li>
-            <li><a href="@Url.Page("/Account/Manage")" class="nav-link px-2 link-dark @(ActiveLink == PageConstants.AccountManageUrl ? "active" : "")">Manage account</a></li>
+            <li><a href="@Url.Page("/Account/Manage")" class="nav-link px-2 link-dark @(ActiveLink == PageConstants.AccountManageUrl ? "active" : "")">
+                Manage account
+                @if (friendRequests > 0)
+                {
+                    <span class="badge bg-danger" title="Friend requests">@friendRequests</span>
+                }
+            </a></li>
             @if(User.IsInRole("admin"))
             {
                 <li><a href="@Url.Page("/Admin/Users")" class="nav-link px-2 link-dark @(ActiveLink == "/Admin/Users" ? "active" : "")">USERS</a></li>

@@ -1,5 +1,8 @@
+using Alcatraz.Context;
+using Alcatraz.Context.Entities;
 using Alcatraz.DTO.Models;
 using Alcatraz.GameServices.Services;
+using DSFServices;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -25,9 +28,11 @@ namespace Alcatraz.GameServices.Pages.Account
 		public string NewPasswordRetype { get; set; }
 
 		private IUserService _userService;
+		private MainDbContext _dbContext;
 
-		public ManageModel(IUserService userService)
+		public ManageModel(IUserService userService, MainDbContext dbContext)
 		{
+			_dbContext = dbContext;
 			_userService = userService;
 		}
 
@@ -53,6 +58,22 @@ namespace Alcatraz.GameServices.Pages.Account
 			CurrentUserName = HttpContext.User.Identity.Name;
 
 			return Page();
+		}
+
+		private uint UserId => uint.Parse(User.FindFirst("uid").Value);
+
+		public User[] GetFriendRequests() => Friendship.GetRequests(_dbContext, UserId).ToArray();
+
+		public IActionResult OnPostAcceptFriend(uint id)
+		{
+			Friendship.Accept(_dbContext, UserId, id);
+			return RedirectToPage();
+		}
+
+		public IActionResult OnPostDeclineFriend(uint id)
+		{
+			Friendship.Decline(_dbContext, UserId, id);
+			return RedirectToPage();
 		}
 
 		public async Task<IActionResult> OnPost()
