@@ -104,7 +104,8 @@ namespace QNetZ
 			}
 
 			// drop player in case when of new account but same address
-			if (client.PlayerInfo != null)
+			// the game repeats CONNECT when our reply gets lost, that's still the same player
+			if (client.PlayerInfo != null && client.PlayerInfo != playerInfo)
 			{
 				NetworkPlayers.DropPlayerInfo(client.PlayerInfo);
 			}
