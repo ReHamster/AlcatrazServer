@@ -10,6 +10,5 @@ namespace Alcatraz.GameServices.Helpers
 	{
 		public string Secret { get; set; }
 		public string DefaultAdminPassword { get; set; }
-		public string DefaultResetPassword { get; set; }
 	}
 }

@@ -37,16 +37,19 @@ namespace Alcatraz.GameServices
 			services.AddRazorPages(options =>
 			{
 				options.Conventions.AuthorizePage("/Account/Manage");
+				options.Conventions.AuthorizeFolder("/Admin", "admin");
 				options.Conventions.AllowAnonymousToPage("/Account/SignUp");
 				options.Conventions.AllowAnonymousToPage("/Account/SignIn");
 				options.Conventions.AllowAnonymousToPage("/Statistics");
 				options.Conventions.AllowAnonymousToPage("/PortUsage");
 			});
 
+			services.AddAuthorization(options => options.AddPolicy("admin", policy => policy.RequireRole("admin")));
 			services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
 				.AddCookie(options =>
 				{
 					options.LoginPath = "/Account/SignIn";
+					options.AccessDeniedPath = "/";
 					options.ExpireTimeSpan = new System.TimeSpan(0, 15, 0);
 					options.SlidingExpiration = true;
 

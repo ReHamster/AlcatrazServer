@@ -71,7 +71,9 @@ namespace Alcatraz.GameServices.Pages.Admin
 
 		public async Task<IActionResult> OnPostResetPassword(uint id)
 		{
-			_userService.ResetPassword(id);
+			var result = _userService.ResetPassword(id);
+			if (result.Success)
+				TempData["NewPassword"] = $"{_userService.GetById(id).Username}: {result.Data}";
 
             return RedirectToPage(new { p = CurPage, search = SearchTerm });
 		}

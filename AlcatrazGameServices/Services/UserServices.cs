@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Alcatraz.GameServices.Services
@@ -21,7 +22,7 @@ namespace Alcatraz.GameServices.Services
 		ResultModel Register(UserRegisterModel model);
 		ResultModel Update(UserModel model);
 		ResultModel ChangePassword(uint userId, string newPassword);
-		ResultModel ResetPassword(uint userId);
+		ResultModel<string> ResetPassword(uint userId);
 		ResultModel Delete(uint userId);
 
 		IEnumerable<UserModel> GetAll();
@@ -261,26 +262,28 @@ namespace Alcatraz.GameServices.Services
 			return new ResultModel();
 		}
 
-		public ResultModel ResetPassword(uint userId)
+		public ResultModel<string> ResetPassword(uint userId)
 		{
 			var user = GetByIdInternal(userId);
 
 			if (user == null)
-				return new ResultModel("User with that Id was not found");
+				return new ResultModel<string>() { ErrorMessage = "User with that Id was not found" };
+
+			var newPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(6));
 
 			try
 			{
 				user.LastUpdateTime = DateTime.Now;
-				user.Password = SecurePasswordHasher.Hash($"{user.Id}-{_appSettings.DefaultResetPassword}");
+				user.Password = SecurePasswordHasher.Hash($"{user.Id}-{newPassword}");
 				user.IsPasswordReset = true;
 				_dbContext.SaveChanges();
 			}
 			catch
 			{
-				return new ResultModel("Unable to update user (internal error)");
+				return new ResultModel<string>() { ErrorMessage = "Unable to update user (internal error)" };
 			}
 
-			return new ResultModel();
+			return new ResultModel<string>() { Data = newPassword };
 		}
 
 		// helper methods

@@ -27,7 +27,7 @@ namespace Alcatraz.GameServices.Helpers
 				return;
 			}
 
-			if (RequireAdmin && context.HttpContext.User.Claims.Any(x => x.Type == ClaimTypes.Role && x.Value == "admin"))
+			if (RequireAdmin && !context.HttpContext.User.Claims.Any(x => x.Type == ClaimTypes.Role && x.Value == "admin"))
 			{
 				context.Result = new JsonResult(new { message = "Forbidden" }) { StatusCode = StatusCodes.Status403Forbidden };
 			}

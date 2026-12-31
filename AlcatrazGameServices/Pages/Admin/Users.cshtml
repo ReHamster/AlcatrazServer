@@ -20,6 +20,10 @@
         <button type="submit" class="btn btn-primary">Search</button>
     </div>
 </form>
+@if (TempData["NewPassword"] is string newPassword)
+{
+    <div class="alert alert-success my-3">New password for <code>@newPassword</code></div>
+}
 <table class="table table-striped">
     <thead>
         <tr>
