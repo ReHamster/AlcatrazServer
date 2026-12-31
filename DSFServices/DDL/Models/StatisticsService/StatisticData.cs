@@ -20,8 +20,9 @@ namespace DSFServices.DDL.Models
 		Add = 0,
 		Sub = 1,
 		Overwrite = 2,
-		ReplaceIfMin = 3,
-		ReplaceIfMax = 4,
+		// same numbers as in online/statistics.lua of the game
+		ReplaceIfMax = 3,
+		ReplaceIfMin = 4,
 	};
 
 	public enum RankingOrder
@@ -144,72 +145,20 @@ namespace DSFServices.DDL.Models
 			return true;
 		}
 
-		public bool ReplaceIfMin(StatisticValueVariant newValue)
+		// zero means there is no result yet
+		public bool ReplaceIfBetter(StatisticValueVariant newValue, bool lowerIsBetter)
 		{
-			// FIXME: might be incorrect and flipped!
-			switch ((VariantType)typeValue)
-			{
-				case VariantType.int32:
-					if(newValue.valueInt32 < valueInt32)
-                    {
-						valueInt32 = newValue.valueInt32;
-						return true;
-					}
-					break;
-				case VariantType.int64:
-					if (newValue.valueInt64 < valueInt64)
-                    {
-						valueInt64 = newValue.valueInt64;
-						return true;
-					}
-					break;
-				case VariantType.Float:
-				case VariantType.Double:
-					if (newValue.valueDouble < valueDouble)
-                    {
-						valueDouble = newValue.valueDouble;
-						return true;
-					}
-					break;
-				case VariantType.String:
-					// not supported
-					break;
-			}
-			return false;
-		}
+			var current = GetAsFloat();
+			var result = newValue.GetAsFloat();
 
-		public bool ReplaceIfMax(StatisticValueVariant newValue)
-		{
-			// FIXME: might be incorrect and flipped!
-			switch ((VariantType)typeValue)
-			{
-				case VariantType.int32:
-					if (newValue.valueInt32 > valueInt32)
-                    {
-						valueInt32 = newValue.valueInt32;
-						return true;
-					}
-					break;
-				case VariantType.int64:
-					if (newValue.valueInt64 > valueInt64)
-                    {
-						valueInt64 = newValue.valueInt64;
-						return true;
-					}
-					break;
-				case VariantType.Float:
-				case VariantType.Double:
-					if (newValue.valueDouble > valueDouble)
-                    {
-						valueDouble = newValue.valueDouble;
-						return true;
-					}
-					break;
-				case VariantType.String:
-					// not supported
-					break;
-			}
-			return false;
+			if (result == 0 || !double.IsFinite(result))
+				return false;
+
+			if (current != 0 && (lowerIsBetter ? result >= current : result <= current))
+				return false;
+
+			typeValue = newValue.typeValue;
+			return Assign(newValue);
 		}
 
 		public double GetAsFloat()
@@ -354,6 +303,9 @@ namespace DSFServices.DDL.Models
 
 		public bool UpdateValueWithPolicy(StatisticValueVariant newValue, StatisticPolicy policy)
 		{
+			if (policy == StatisticPolicy.ReplaceIfMin || policy == StatisticPolicy.ReplaceIfMax)
+				return value.ReplaceIfBetter(newValue, policy == StatisticPolicy.ReplaceIfMin);
+
 			value.typeValue = newValue.typeValue;
 			switch (policy)
 			{
@@ -363,10 +315,6 @@ namespace DSFServices.DDL.Models
 					return value.Add(newValue);
 				case StatisticPolicy.Sub:
 					return value.Subtract(newValue);
-				case StatisticPolicy.ReplaceIfMin:
-					return value.ReplaceIfMin(newValue);
-				case StatisticPolicy.ReplaceIfMax:
-					return value.ReplaceIfMax(newValue);
 			}
 
 			// scoreLostForNextSlice is diff?

@@ -47,14 +47,7 @@ namespace QNetZ
 
 		public static ulong ReadU64(Stream s)
 		{
-			return (ulong)((byte)s.ReadByte() |
-						  ((byte)s.ReadByte() << 8) |
-						  ((byte)s.ReadByte() << 16) |
-						  ((byte)s.ReadByte() << 24) |
-						  ((byte)s.ReadByte() << 32) |
-						  ((byte)s.ReadByte() << 40) |
-						  ((byte)s.ReadByte() << 48) |
-						  ((byte)s.ReadByte() << 56));
+			return ReadU32(s) | ((ulong)ReadU32(s) << 32);
 		}
 
 		public static float ReadFloat(Stream s)
@@ -98,10 +91,10 @@ namespace QNetZ
 			try
 			{
 				ret = new DateTime(
-					(int)((v >> 26) & 2047),
+					(int)((v >> 26) & 0x3FFF),
 					(int)((v >> 22) & 15),
 					(int)((v >> 17) & 31),
-					(int)((v << 12) & 31),
+					(int)((v >> 12) & 31),
 					(int)((v >> 6) & 63),
 					(int)(v & 63));
 			}
@@ -213,11 +206,11 @@ namespace QNetZ
 			ulong value;
 
 			value = (ulong)v.Year << 26;
-			value |= ((ulong)v.Month << 22 & 15);
-			value |= ((ulong)v.Day << 17 & 31);
-			value |= ((ulong)v.Hour << 12 & 31);
-			value |= ((ulong)v.Minute << 6 & 63);
-			value |= ((ulong)v.Second & 63);
+			value |= (ulong)v.Month << 22;
+			value |= (ulong)v.Day << 17;
+			value |= (ulong)v.Hour << 12;
+			value |= (ulong)v.Minute << 6;
+			value |= (ulong)v.Second;
 
 			WriteU64(s, value);
 		}
